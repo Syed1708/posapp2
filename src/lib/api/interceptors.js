@@ -1,7 +1,6 @@
-
+import api from "./api";
 import { store } from "@/lib/store";
 import { clearUser } from "@/lib/store/slices/authSlice";
-import api from "./api";
 
 let isLoggingOut = false;
 
@@ -10,19 +9,27 @@ export const setupInterceptors = () => {
     (response) => response,
     (error) => {
       const status = error?.response?.status;
+      const url = error?.config?.url;
 
+      // 🚫 Ignore login request failures
+      if (url?.includes("/auth/login")) {
+        return Promise.reject(error);
+      }
+
+      // 🚫 Ignore auth check on login page
+      if (url?.includes("/auth/me") && window.location.pathname === "/login") {
+        return Promise.reject(error);
+      }
+
+      // ✅ Only logout for real expired sessions
       if (status === 401 && !isLoggingOut) {
         isLoggingOut = true;
 
-        // Clear redux auth state
         store.dispatch(clearUser());
-
-        // Optional: clear cart / UI
         store.dispatch({ type: "cart/clearCart" });
 
-        // Redirect to login
         if (typeof window !== "undefined") {
-          window.location.href = "/login";
+          window.location.replace("/login");
         }
       }
 

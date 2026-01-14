@@ -14,9 +14,9 @@ export default function AuthBootstrap({ children }) {
   // ✅ Fetch only if NOT on login page
   useQuery({
     queryKey: ["me"],
-    queryFn: () => api.get("/auth/me").then(res => res.data),
-    retry: false,
     enabled: !isLoginPage,
+    retry: false,
+    queryFn: () => api.get("/auth/me").then(res => res.data),
     onSuccess: (data) => dispatch(setUser(data.user)),
     onError: () => dispatch(clearUser()),
   });

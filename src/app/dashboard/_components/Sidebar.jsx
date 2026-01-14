@@ -1,90 +1,95 @@
-// components/dashboard/Sidebar.jsx
 "use client";
 
-import { useState, useEffect } from "react";
-import { Menu, X, Home, Layers, Users } from "lucide-react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { useAppSelector } from "@/lib/store/hooks";
+import { SIDEBAR_LINKS } from "./sidebar.config";
 
-export default function Sidebar({ role }) {
-
-    // const [mounted, setMounted] = useState(false);
-
-
+export default function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  //   useEffect(() => {
-  //     setMounted(true)
-  //   },[]);
+  const { permissions, dashboardBase } = useAppSelector(
+    (state) => state.auth
+  );
 
-  // if (!mounted || !role) {
-  //   // Wait for hydration & role to be defined
-  //   return (
-  //     <aside className="w-60 hidden md:block bg-white dark:bg-zinc-900 border-r" />
-  //   );
-  // }
+  console.log(dashboardBase);
+  
+  if (!dashboardBase) return null; // prevent hydration flicker
 
-  const links = [
-    { label: "Dashboard", icon: <Home size={18} />, href: "/dashboard/admin" },
-    { label: "Categories", icon: <Layers size={18} />, href: "/dashboard/admin/categories", roles: ["admin", "staff"] },
-    { label: "Users", icon: <Users size={18} />, href: "/dashboard/admin/users", roles: ["admin"] },
-  ];
+  // 🔐 permission check
+  const canAccess = (requiredPermissions) =>
+    requiredPermissions.some((p) => permissions.includes(p));
 
-  const visibleLinks = links.filter(link => !link.roles || link.roles.includes(role));
-   const isActive = (href) => pathname === href;
+  const isActive = (fullPath) =>
+    pathname === fullPath || pathname.startsWith(fullPath + "/");
 
   return (
     <>
-      {/* Mobile Hamburger — single icon */}
+      {/* Mobile hamburger */}
       <button
-        className="md:hidden fixed top-4 left-4 z-50 p-2 rounded bg-white dark:bg-zinc-900 shadow"
+        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white shadow rounded"
         onClick={() => setMobileOpen(true)}
       >
         <Menu size={22} />
       </button>
 
-      {/* Mobile overlay */}
-      <div
-        className={`fixed inset-0  bg-black/40 z-40 md:hidden transition-opacity ${
-          mobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-        onClick={() => setMobileOpen(false)}
-      />
+      {/* Overlay */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 z-40 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
 
       {/* Sidebar */}
       <aside
         className={`
-          fixed md:relative z-50 h-full bg-white dark:bg-zinc-900 border-r 
-          transition-all duration-300 
+          fixed md:relative z-50 h-full bg-white dark:bg-zinc-900 border-r
+          transition-all duration-300
           ${collapsed ? "w-16" : "w-60"}
           ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
-        <div className="flex justify-between items-center p-4 my-1 border-b">
+        {/* Header */}
+        <div className="flex justify-between items-center p-4 border-b">
           {!collapsed && <h2 className="text-lg font-semibold">Menu</h2>}
           <button onClick={() => setCollapsed(!collapsed)}>
-            {collapsed ? <Menu size={22} /> : <X size={22} />}
+            {collapsed ? <Menu size={20} /> : <X size={20} />}
           </button>
         </div>
 
-        <nav className="mt-4 space-y-2 p-2">
-          {visibleLinks.map(link => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className={`
-                flex items-center gap-3 p-3 rounded
-                hover:bg-gray-200 dark:hover:bg-zinc-800
-                ${isActive(link.href) ? 'bg-blue-500 text-white dark:bg-blue-600' : ''}
-              `}
-              onClick={() => setMobileOpen(false)} // close mobile menu when clicked
-            >
-              {link.icon}
-              {!collapsed && <span>{link.label}</span>}
-            </Link>
-          ))}
+        {/* Links */}
+        <nav className="p-2 space-y-1">
+          {SIDEBAR_LINKS.map((link) => {
+            if (!canAccess(link.permissions)) return null;
+
+            const fullPath = `${dashboardBase}${link.path}`;
+            const Icon = link.icon;
+
+            return (
+              <Link
+                key={link.label}
+                href={fullPath}
+                onClick={() => setMobileOpen(false)}
+                className={`
+                  flex items-center gap-3 p-3 rounded
+                  hover:bg-gray-200 dark:hover:bg-zinc-800
+                  ${
+                    isActive(fullPath)
+                      ? "bg-blue-500 text-white"
+                      : ""
+                  }
+                `}
+              >
+                <Icon size={18} />
+                {!collapsed && <span>{link.label}</span>}
+              </Link>
+            );
+          })}
         </nav>
       </aside>
     </>

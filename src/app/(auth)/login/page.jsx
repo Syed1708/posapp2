@@ -87,7 +87,7 @@ export default function LoginPage() {
     mutate(form);
   };
 
-  if (isAuthenticated) {
+  if (user) {
     return <p className="h-screen flex items-center justify-center">Redirecting…</p>;
   }
 

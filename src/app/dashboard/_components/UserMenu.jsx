@@ -60,7 +60,7 @@ export default function UserMenu() {
 
         <DropdownMenuItem className="flex items-center gap-2 text-red-500">
           <LogOut  size={16} /> 
-          <button type="button" onClick={logout}>Logout</button>
+          <button type="button" className=" cursor-pointer" onClick={logout}>Logout</button>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
